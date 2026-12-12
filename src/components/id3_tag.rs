@@ -3,7 +3,13 @@ use id3::{self, Content, Frame, TagLike, Timestamp};
 
 pub use id3::Tag as Id3v2InnerTag;
 
-impl_tag!(Id3v2Tag, Id3v2InnerTag, TagType::Id3v2);
+// Read via v1v2 so MP3s with only an ID3v1 tag are readable (#42); v2 still wins when both exist.
+impl_tag!(
+    Id3v2Tag,
+    Id3v2InnerTag,
+    TagType::Id3v2,
+    id3::v1v2::read_from_path
+);
 
 impl<'a> From<&'a Id3v2Tag> for AnyTag<'a> {
     fn from(inp: &'a Id3v2Tag) -> Self {

@@ -15,6 +15,9 @@ macro_rules! impl_audiotag_config {
 #[macro_export]
 macro_rules! impl_tag {
     ($tag:ident , $inner:ident, $tag_type:expr) => {
+        $crate::impl_tag!($tag, $inner, $tag_type, $inner::read_from_path);
+    };
+    ($tag:ident , $inner:ident, $tag_type:expr, $read_from_path:path) => {
         #[derive(Default)]
         pub struct $tag {
             inner: $inner,
@@ -26,7 +29,7 @@ macro_rules! impl_tag {
             }
             pub fn read_from_path(path: impl AsRef<Path>) -> crate::Result<Self> {
                 Ok(Self {
-                    inner: $inner::read_from_path(path)?,
+                    inner: $read_from_path(path)?,
                     config: Config::default(),
                 })
             }
