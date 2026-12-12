@@ -95,6 +95,30 @@ test_file!(test_wav, "assets/a.wav");
 test_file!(test_aiff, "assets/a.aif");
 
 #[test]
+fn test_mp3_id3v1_only() {
+    use std::io::Write;
+    let mut trailer = b"TAG".to_vec(); // 128-byte ID3v1 trailer, no ID3v2 header
+    let field = |v: &mut Vec<u8>, s: &str, n: usize| {
+        let b = s.as_bytes();
+        v.extend_from_slice(&b[..b.len().min(n)]);
+        v.resize(v.len() + n - b.len().min(n), 0);
+    };
+    field(&mut trailer, "v1 title", 30);
+    field(&mut trailer, "v1 artist", 30);
+    field(&mut trailer, "v1 album", 30);
+    field(&mut trailer, "1999", 4);
+    field(&mut trailer, "v1 comment", 28);
+    trailer.extend_from_slice(&[0, 7, 17]); // ID3v1.1 track separator/track, genre Rock
+    assert_eq!(trailer.len(), 128);
+    let mut tmp = Builder::new().suffix(".mp3").tempfile().unwrap();
+    tmp.write_all(&[0xFF, 0xFB, 0x90, 0x00]).unwrap();
+    tmp.write_all(&trailer).unwrap();
+    let tag = Tag::default().read_from_path(tmp.path()).unwrap();
+    assert_eq!(tag.title(), Some("v1 title"));
+    assert_eq!(tag.artist(), Some("v1 artist"));
+}
+
+#[test]
 fn test_read_from_path_honours_tag_type() {
     let tmp = Builder::new().suffix(".xyz").tempfile().unwrap();
     fs::copy("assets/a.mp3", &tmp).unwrap();
